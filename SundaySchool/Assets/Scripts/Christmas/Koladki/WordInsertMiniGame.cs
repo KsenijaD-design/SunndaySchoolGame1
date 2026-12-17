@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
 using TMPro;
 
 public class WordInsertMiniGame : MonoBehaviour
@@ -20,7 +21,29 @@ public class WordInsertMiniGame : MonoBehaviour
 
     void Start()
     {
+        PrepareSlots();
         SpawnWords();
+    }
+
+    void PrepareSlots()
+    {
+        foreach (var slot in slots)
+        {
+            if (slot == null) continue;
+
+            // Очищаем текст слота
+            if (slot.slotText != null)
+                slot.slotText.text = "";
+
+            // Делаем фон слота прозрачным
+            Image img = slot.GetComponent<Image>();
+            if (img != null)
+            {
+                Color c = img.color;
+                c.a = 0f;
+                img.color = c;
+            }
+        }
     }
 
     void SpawnWords()
@@ -39,6 +62,16 @@ public class WordInsertMiniGame : MonoBehaviour
         foreach (string word in shuffled)
         {
             GameObject wordObj = Instantiate(wordPrefab, wordsContainer);
+
+            // Убираем белый прямоугольник (фон)
+            Image wordImage = wordObj.GetComponent<Image>();
+            if (wordImage != null)
+            {
+                Color c = wordImage.color;
+                c.a = 0f; // прозрачный фон
+                wordImage.color = c;
+            }
+
             TMP_Text text = wordObj.GetComponentInChildren<TMP_Text>();
             if (text != null)
                 text.text = word;
