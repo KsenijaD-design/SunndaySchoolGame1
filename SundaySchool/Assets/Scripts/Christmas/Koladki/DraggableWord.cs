@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
+using System.Collections.Generic;
 
 public class DraggableWord : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
 {
@@ -41,10 +42,10 @@ public class DraggableWord : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
     {
         canvasGroup.blocksRaycasts = true;
 
-        bool droppedOnSlot = false;
+        bool accepted = false;
 
         // Проверяем все объекты под курсором
-        var results = new System.Collections.Generic.List<RaycastResult>();
+        var results = new List<RaycastResult>();
         EventSystem.current.RaycastAll(eventData, results);
 
         foreach (var result in results)
@@ -58,16 +59,18 @@ public class DraggableWord : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
                 WordInsertMiniGame miniGame = FindObjectOfType<WordInsertMiniGame>();
                 if (miniGame != null)
                 {
-                    miniGame.OnWordDropped(word, slot);
-                    droppedOnSlot = true;
+                    accepted = miniGame.OnWordDropped(word, slot, gameObject);
                 }
                 break;
             }
         }
 
-        // Возвращаем слово обратно вниз в любом случае
-        // (если слово правильное — слот сам его отобразит)
-        transform.SetParent(originalParent);
-        rectTransform.anchoredPosition = originalPosition;
+        // Если не принято — возвращаем на место
+        if (!accepted)
+        {
+            transform.SetParent(originalParent);
+            rectTransform.anchoredPosition = originalPosition;
+        }
+        // Если принято — объект уже уничтожен в OnWordDropped
     }
 }

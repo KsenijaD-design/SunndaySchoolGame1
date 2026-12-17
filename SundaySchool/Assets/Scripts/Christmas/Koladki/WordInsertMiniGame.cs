@@ -1,8 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.UI;
 using TMPro;
-using UnityEngine.EventSystems;
 
 public class WordInsertMiniGame : MonoBehaviour
 {
@@ -41,7 +39,9 @@ public class WordInsertMiniGame : MonoBehaviour
         foreach (string word in shuffled)
         {
             GameObject wordObj = Instantiate(wordPrefab, wordsContainer);
-            wordObj.GetComponentInChildren<TMP_Text>().text = word;
+            TMP_Text text = wordObj.GetComponentInChildren<TMP_Text>();
+            if (text != null)
+                text.text = word;
 
             DraggableWord draggable = wordObj.GetComponent<DraggableWord>();
             if (draggable != null)
@@ -49,8 +49,14 @@ public class WordInsertMiniGame : MonoBehaviour
         }
     }
 
-    public void OnWordDropped(string word, WordSlot slot)
+    /// <summary>
+    /// Вызывается из DraggableWord. Возвращает true, если слово принято (правильное).
+    /// </summary>
+    public bool OnWordDropped(string word, WordSlot slot, GameObject wordObject)
     {
+        if (slot == null || slot.isFilled)
+            return false;
+
         int slotIndex = slots.IndexOf(slot);
 
         if (slotIndex >= 0 && slotIndex < correctWords.Count && word == correctWords[slotIndex])
@@ -59,17 +65,22 @@ public class WordInsertMiniGame : MonoBehaviour
             slot.SetWord(word);
             correctCount++;
 
+            // Удаляем слово из пула доступных
+            if (wordObject != null)
+                Destroy(wordObject);
+
             if (correctCount >= correctWords.Count)
             {
                 Debug.Log("Все слова вставлены правильно!");
                 MiniGameFinished();
             }
+
+            return true;
         }
-        else
-        {
-            // Неправильно — слово само вернётся (это делает DraggableWord)
-            Debug.Log("Неправильное слово");
-        }
+
+        // Неправильно
+        Debug.Log("Неправильное слово");
+        return false;
     }
 
     void MiniGameFinished()
