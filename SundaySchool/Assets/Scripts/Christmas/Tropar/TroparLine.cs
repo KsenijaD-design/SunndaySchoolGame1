@@ -9,7 +9,6 @@ public class TroparLine : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDr
     private RectTransform rect;
     private Canvas canvas;
     private CanvasGroup group;
-    private Vector2 startPosition;
     private TroparReorderMiniGame miniGame;
 
     void Awake()
@@ -30,8 +29,9 @@ public class TroparLine : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDr
 
     public void OnBeginDrag(PointerEventData eventData)
     {
-        startPosition = rect.anchoredPosition;
         group.blocksRaycasts = false;
+        group.alpha = 1f;
+        transform.SetParent(canvas.transform); // выносим на самый верхний уровень
         transform.SetAsLastSibling();
     }
 
@@ -50,16 +50,22 @@ public class TroparLine : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDr
 
         foreach (var hit in results)
         {
+            if (hit.gameObject == gameObject) continue;
+
             target = hit.gameObject.GetComponent<TroparLine>();
             if (target == null)
                 target = hit.gameObject.GetComponentInParent<TroparLine>();
-            if (target != null && target != this) break;
+
+            if (target != null && target != this)
+                break;
+
             target = null;
         }
 
+        // Возвращаем обратно в родителя мини-игры
+        transform.SetParent(miniGame.transform);
+
         if (miniGame != null)
             miniGame.OnLineDropped(this, target);
-        else
-            rect.anchoredPosition = startPosition;
     }
 }

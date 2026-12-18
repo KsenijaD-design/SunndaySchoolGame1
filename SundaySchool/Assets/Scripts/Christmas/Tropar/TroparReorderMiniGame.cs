@@ -9,38 +9,35 @@ public class TroparReorderMiniGame : MonoBehaviour
     [Header("Все строчки (панели)")]
     public List<TroparLine> lines = new List<TroparLine>();
 
-    private List<Vector2> originalPositions = new List<Vector2>();
+    private List<Vector2> savedPositions = new List<Vector2>();
 
     void Start()
     {
-        // Запоминаем позиции, которые ты расставила
-        originalPositions.Clear();
+        savedPositions.Clear();
         foreach (var line in lines)
         {
-            originalPositions.Add(line.GetComponent<RectTransform>().anchoredPosition);
+            savedPositions.Add(line.GetComponent<RectTransform>().anchoredPosition);
         }
-
-        ShuffleLines();
+        Shuffle();
     }
 
-    void ShuffleLines()
+    void Shuffle()
     {
-        // Перемешиваем список
         for (int i = 0; i < lines.Count; i++)
         {
             int rnd = Random.Range(i, lines.Count);
             (lines[i], lines[rnd]) = (lines[rnd], lines[i]);
         }
-
-        // Расставляем по сохранённым позициям
         ApplyPositions();
     }
 
-    void ApplyPositions()
+    public void ApplyPositions()
     {
         for (int i = 0; i < lines.Count; i++)
         {
-            lines[i].GetComponent<RectTransform>().anchoredPosition = originalPositions[i];
+            var rt = lines[i].GetComponent<RectTransform>();
+            rt.anchoredPosition = savedPositions[i];
+            lines[i].transform.SetSiblingIndex(i);
         }
     }
 
@@ -52,13 +49,13 @@ public class TroparReorderMiniGame : MonoBehaviour
             return;
         }
 
-        int draggedIndex = lines.IndexOf(dragged);
-        int targetIndex = lines.IndexOf(target);
+        int from = lines.IndexOf(dragged);
+        int to = lines.IndexOf(target);
 
-        if (draggedIndex < 0 || targetIndex < 0) return;
-
-        // Меняем местами в списке
-        (lines[draggedIndex], lines[targetIndex]) = (lines[targetIndex], lines[draggedIndex]);
+        if (from >= 0 && to >= 0)
+        {
+            (lines[from], lines[to]) = (lines[to], lines[from]);
+        }
 
         ApplyPositions();
         CheckOrder();
@@ -66,22 +63,15 @@ public class TroparReorderMiniGame : MonoBehaviour
 
     void CheckOrder()
     {
-        bool correct = true;
-        for (int i = 0; i < lines.Count; i++)
+        for (int i = 0; i < lines.Count && i < correctOrder.Count; i++)
         {
             if (lines[i].lineText != correctOrder[i])
-            {
-                correct = false;
-                break;
-            }
+                return;
         }
 
-        if (correct)
-        {
-            Debug.Log("Тропарь в правильном порядке!");
-            var container = FindObjectOfType<MiniGameContainer>();
-            if (container != null)
-                container.MiniGameFinished();
-        }
+        Debug.Log("Тропарь собран правильно!");
+        var container = FindObjectOfType<MiniGameContainer>();
+        if (container != null)
+            container.MiniGameFinished();
     }
 }
